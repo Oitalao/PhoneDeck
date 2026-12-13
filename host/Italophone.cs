@@ -1,4 +1,4 @@
-﻿// Italophone: mouse, teclado e som do notebook no celular Android, pelo cabo USB.
+﻿// PhoneDeck (antes Italophone): mouse, teclado e som do notebook no celular Android, pelo cabo USB.
 //
 // - Mouse e teclado: o celular fica "encostado" em um lado de uma das telas (Organizar telas).
 //   Empurrando o mouse para fora dessa borda, ele some do Windows e aparece a setinha do proprio
@@ -28,10 +28,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("Italophone")]
-[assembly: System.Reflection.AssemblyProduct("Italophone")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyTitle("PhoneDeck")]
+[assembly: System.Reflection.AssemblyProduct("PhoneDeck")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
 [assembly: System.Reflection.AssemblyCompany("Ítalo Sêne")]
 [assembly: System.Reflection.AssemblyCopyright("MIT")]
 
@@ -215,7 +215,7 @@ class Config
     public void Gravar()
     {
         var sb = new StringBuilder();
-        sb.AppendLine("# Italophone (tambem se muda pelo menu do icone)");
+        sb.AppendLine("# PhoneDeck (tambem se muda pelo menu do icone)");
         sb.AppendLine("celular=" + Celular);
         sb.AppendLine("lado=" + Lado);
         if (!Monitor.IsEmpty) sb.AppendLine(string.Format("monitor={0},{1},{2},{3}", Monitor.X, Monitor.Y, Monitor.Width, Monitor.Height));
@@ -653,7 +653,7 @@ class App : ApplicationContext
 {
     const int PORTA_SERVIDOR = 27450, PORTA_APP = 27440;
     const string APP_CELULAR = "br.italo.italophone";
-    const int VERSAO_APP = 10;   // versionCode do Italophone.apk que vai junto
+    const int VERSAO_APP = 11;   // versionCode do Italophone.apk que vai junto
     const string JAR_CELULAR = "/data/local/tmp/italophone-servidor.jar";
 
     public readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
@@ -662,7 +662,11 @@ class App : ApplicationContext
     SynchronizationContext ui;
 
     readonly NotifyIcon ni = new NotifyIcon();
-    ToolStripMenuItem miMouse, miSom, miTela, miMidia, miClip;
+    ToolStripMenuItem miMouse, miSom, miTela, miMidia, miClip, miAtualizar;
+    // atualizacao: consulta o GitHub ao abrir (1 min depois) e de hora em hora, no maximo 1x a cada 12 h
+    readonly System.Windows.Forms.Timer timerAtualizacao = new System.Windows.Forms.Timer();
+    string versaoNova, urlNova;
+    bool baixando;
     Icon icOk, icDentro, icEsperando, icPausado;
     string estado = "";
 
@@ -789,6 +793,104 @@ class App : ApplicationContext
         ciclo.Start();
         AtualizarIcone();
         Ciclo();
+
+        Atualizacao.ApagarInstaladoresVelhos();
+        ni.BalloonTipClicked += (s, e) => { if (ni.BalloonTipTitle == Atualizacao.TITULO_AVISO) Atualizar(); };
+        timerAtualizacao.Interval = 60 * 1000;
+        timerAtualizacao.Tick += (s, e) => { timerAtualizacao.Interval = 60 * 60 * 1000; ProcurarAtualizacao(false); };
+        timerAtualizacao.Start();
+    }
+
+    // ---------------------------------------------------------------- atualizacao
+    void ProcurarAtualizacao(bool manual)
+    {
+        string marca = Path.Combine(Dir, "atualizacao.txt");
+        if (!manual)
+        {
+            try
+            {
+                long t;
+                if (File.Exists(marca) && long.TryParse(File.ReadAllText(marca).Trim(), out t) &&
+                    DateTime.UtcNow - new DateTime(t, DateTimeKind.Utc) < TimeSpan.FromHours(12)) return;
+            }
+            catch { }
+        }
+        try { File.WriteAllText(marca, DateTime.UtcNow.Ticks.ToString()); } catch { }
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            var r = Atualizacao.Consultar();
+            ui.Post(__ =>
+            {
+                if (r == null)
+                {
+                    Log("atualizacao: consulta falhou");
+                    if (manual) MessageBox.Show("Não consegui ver se há versão nova agora. Confira a internet e tente de novo mais tarde.", "PhoneDeck");
+                    return;
+                }
+                if (Atualizacao.MaisNova(r[0]))
+                {
+                    versaoNova = r[0]; urlNova = r[1];
+                    Log("atualizacao: versao nova " + versaoNova);
+                    miAtualizar.Text = "Atualizar para a versão " + versaoNova + "...";
+                    miAtualizar.Font = new Font(miAtualizar.Font, FontStyle.Bold);
+                    if (manual) Atualizar();
+                    else ni.ShowBalloonTip(15000, Atualizacao.TITULO_AVISO, "Há uma versão nova do PhoneDeck (" + versaoNova + "). Clique aqui para atualizar.", ToolTipIcon.Info);
+                }
+                else if (manual) MessageBox.Show("Você já está com a versão mais nova do PhoneDeck (" + Atualizacao.VERSAO + ").", "PhoneDeck");
+            }, null);
+        });
+    }
+
+    void Atualizar()
+    {
+        if (versaoNova == null) { ProcurarAtualizacao(true); return; }
+        if (baixando) return;
+        // sem o desinstalador do Inno na pasta, o programa foi copiado a mao: o instalador poria uma
+        // segunda copia em outro lugar, entao so abre a pagina de downloads
+        bool instalado = File.Exists(Path.Combine(Dir, "unins000.exe"));
+        if (!instalado || urlNova == null)
+        {
+            if (MessageBox.Show("Há uma versão nova do PhoneDeck: " + versaoNova + " (você tem a " + Atualizacao.VERSAO + ").\n\nQuer abrir a página de downloads para baixar?",
+                    "PhoneDeck", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                AbrirPagina();
+            return;
+        }
+        if (MessageBox.Show("Há uma versão nova do PhoneDeck: " + versaoNova + " (você tem a " + Atualizacao.VERSAO + ").\n\n" +
+                "Quer baixar e instalar agora? O PhoneDeck fecha por alguns segundos e abre de novo sozinho, com as mesmas configurações.",
+                "PhoneDeck", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+        baixando = true;
+        miAtualizar.Text = "Baixando a versão " + versaoNova + "...";
+        miAtualizar.Enabled = false;
+        string url = urlNova, versao = versaoNova;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            string arq = Atualizacao.Baixar(url, versao);
+            ui.Post(__ =>
+            {
+                baixando = false;
+                miAtualizar.Enabled = true;
+                miAtualizar.Text = "Atualizar para a versão " + versao + "...";
+                if (arq == null)
+                {
+                    Log("atualizacao: download falhou");
+                    if (MessageBox.Show("Não consegui baixar a atualização. Quer abrir a página de downloads para baixar por lá?",
+                            "PhoneDeck", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) AbrirPagina();
+                    return;
+                }
+                Log("atualizacao: instalando " + versao);
+                try
+                {
+                    // o instalador fecha este programa, troca os arquivos e abre a versao nova
+                    Process.Start(new ProcessStartInfo(arq, "/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-") { UseShellExecute = true });
+                }
+                catch (Exception ex) { Log("atualizacao: " + ex.Message); AbrirPagina(); }
+            }, null);
+        });
+    }
+
+    void AbrirPagina()
+    {
+        try { Process.Start(new ProcessStartInfo(Atualizacao.PAGINA) { UseShellExecute = true }); } catch { }
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -958,15 +1060,17 @@ class App : ApplicationContext
             "A setinha aparece no celular e o teclado passa a digitar nele. Para voltar, leve a setinha até a borda do celular " +
             "virada para o notebook.\n\n" +
             "Em \"Organizar telas\" você arrasta o celular para o lado certo e ajusta a velocidade.\n\n" +
-            "\"Mostrar a tela do celular\" abre uma janela com a tela dele. Fechar essa janela não fecha o Italophone.\n\n" +
+            "\"Mostrar a tela do celular\" abre uma janela com a tela dele. Fechar essa janela não fecha o PhoneDeck.\n\n" +
             "O som do celular toca no notebook enquanto o cabo estiver ligado.\n\n" +
             "A área de transferência é compartilhada: copiar em qualquer lado cola no outro. Enquanto o cabo está ligado, o celular usa um teclado vazio (sem Gboard) para poder ler a área de transferência dele; o Gboard volta sozinho ao desconectar.\n\n" +
             "Com mais de um celular no cabo, escolha qual usar em \"Celular\".\n\n" +
             "Com o mouse dentro do celular, uma combinação de teclas pode abrir um app ou executar uma ação nele; configure em \"Configurar atalhos...\". Vale qualquer tecla, inclusive as de volume e mídia do teclado.",
-            "Italophone");
+            "PhoneDeck " + Atualizacao.VERSAO);
+        miAtualizar = new ToolStripMenuItem("Procurar atualização");
+        miAtualizar.Click += (s, e) => Atualizar();
         var miSair = new ToolStripMenuItem("Sair");
         miSair.Click += (s, e) => Encerrar();
-        menu.Items.AddRange(new ToolStripItem[] { miMouse, miMidia, miClip, miTela, miSom, new ToolStripSeparator(), miCel, miOrg, miAtalhos, miAjuda, miSair });
+        menu.Items.AddRange(new ToolStripItem[] { miMouse, miMidia, miClip, miTela, miSom, new ToolStripSeparator(), miCel, miOrg, miAtalhos, miAjuda, miAtualizar, miSair });
         ni.ContextMenuStrip = menu;
         ni.DoubleClick += (s, e) => Organizar();
         ni.Visible = true;
@@ -982,9 +1086,9 @@ class App : ApplicationContext
         estado = e;
         switch (e)
         {
-            case "dentro": ni.Icon = icDentro; ni.Text = "Italophone: mouse e teclado no celular"; break;
-            case "ok": ni.Icon = icOk; ni.Text = "Italophone: celular conectado"; break;
-            default: ni.Icon = icEsperando; ni.Text = "Italophone: esperando o cabo do celular"; break;
+            case "dentro": ni.Icon = icDentro; ni.Text = "PhoneDeck: mouse e teclado no celular"; break;
+            case "ok": ni.Icon = icOk; ni.Text = "PhoneDeck: celular conectado"; break;
+            default: ni.Icon = icEsperando; ni.Text = "PhoneDeck: esperando o cabo do celular"; break;
         }
     }
 
@@ -1060,7 +1164,7 @@ class App : ApplicationContext
         if (pedindo && !avisouPermitir)
         {
             avisouPermitir = true;
-            ui.Post(_ => ni.ShowBalloonTip(10000, "Italophone", "Olhe a tela do celular e toque em \"Permitir\" (depuração USB). Marque \"Sempre permitir neste computador\".", ToolTipIcon.Info), null);
+            ui.Post(_ => ni.ShowBalloonTip(10000, "PhoneDeck", "Olhe a tela do celular e toque em \"Permitir\" (depuração USB). Marque \"Sempre permitir neste computador\".", ToolTipIcon.Info), null);
         }
         if (!pedindo) avisouPermitir = false;
     }
@@ -1215,7 +1319,7 @@ class App : ApplicationContext
                     if (!avisouInstalar)
                     {
                         avisouInstalar = true;
-                        ui.Post(_ => ni.ShowBalloonTip(15000, "Italophone", "Não consegui instalar o app do Italophone no celular. Se aparecer um pedido na tela do celular, aceite. Em celulares Xiaomi, Redmi e Poco, ligue \"Instalar via USB\" nas Opções do desenvolvedor.", ToolTipIcon.Warning), null);
+                        ui.Post(_ => ni.ShowBalloonTip(15000, "PhoneDeck", "Não consegui instalar o app do PhoneDeck no celular. Se aparecer um pedido na tela do celular, aceite. Em celulares Xiaomi, Redmi e Poco, ligue \"Instalar via USB\" nas Opções do desenvolvedor.", ToolTipIcon.Warning), null);
                     }
                     return;
                 }
@@ -1785,7 +1889,7 @@ class Organizador : DialogDpi
     public Organizador(App app)
     {
         this.app = app;
-        Text = "Italophone - Organizar telas";
+        Text = "PhoneDeck - Organizar telas";
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -1992,7 +2096,7 @@ static class NomesApp
     {
         var h = new HttpClientHandler { UseCookies = false, AllowAutoRedirect = true };
         var c = new HttpClient(h) { Timeout = TimeSpan.FromSeconds(5) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Italophone)");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; PhoneDeck)");
         return c;
     }
 
@@ -2060,7 +2164,7 @@ class Atalhos : DialogDpi
     public Atalhos(App app)
     {
         this.app = app;
-        Text = "Italophone - Atalhos de teclado";
+        Text = "PhoneDeck - Atalhos de teclado";
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -2169,7 +2273,7 @@ class NovoAtalho : DialogDpi
     public NovoAtalho(App app, Config.ItemMacro existente)
     {
         this.app = app;
-        Text = existente == null ? "Italophone - Novo atalho" : "Italophone - Editar atalho";
+        Text = existente == null ? "PhoneDeck - Novo atalho" : "PhoneDeck - Editar atalho";
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -2260,7 +2364,7 @@ class NovoAtalho : DialogDpi
                 var l = linha.Trim();
                 if (l.StartsWith("package:")) pacotes.Add(l.Substring(8).Trim());
             }
-            if (pacotes.Count == 0) { MessageBox.Show(this, "Não encontrei apps instalados no celular (ele está no cabo?).", "Italophone"); return; }
+            if (pacotes.Count == 0) { MessageBox.Show(this, "Não encontrei apps instalados no celular (ele está no cabo?).", "PhoneDeck"); return; }
             var itens = new List<ItemApp>();
             using (var sem = new SemaphoreSlim(8))
             {
@@ -2287,11 +2391,11 @@ class NovoAtalho : DialogDpi
 
     void Salvar()
     {
-        if (txtCombo.Text.Trim() == "") { MessageBox.Show(this, "Pressione a combinação de teclas desse atalho.", "Italophone"); return; }
+        if (txtCombo.Text.Trim() == "") { MessageBox.Show(this, "Pressione a combinação de teclas desse atalho.", "PhoneDeck"); return; }
         long chave;
-        if (!Config.AnalisarCombo(txtCombo.Text, out chave)) { MessageBox.Show(this, "Combinação inválida.", "Italophone"); return; }
+        if (!Config.AnalisarCombo(txtCombo.Text, out chave)) { MessageBox.Show(this, "Combinação inválida.", "PhoneDeck"); return; }
         string acao = cboAcao.SelectedIndex == 0 ? txtPacote.Text.Trim() : AcoesFixas[cboAcao.SelectedIndex - 1];
-        if (acao == "") { MessageBox.Show(this, "Informe o pacote do app a abrir.", "Italophone"); return; }
+        if (acao == "") { MessageBox.Show(this, "Informe o pacote do app a abrir.", "PhoneDeck"); return; }
         Resultado = new Config.ItemMacro { Combo = txtCombo.Text, Acao = acao };
         DialogResult = DialogResult.OK;
         Close();
@@ -2312,7 +2416,7 @@ class EscolherDaLista : DialogDpi
 
     public EscolherDaLista(string titulo, List<ItemApp> itens)
     {
-        Text = "Italophone - " + titulo;
+        Text = "PhoneDeck - " + titulo;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -2341,6 +2445,77 @@ class EscolherDaLista : DialogDpi
         Escolhido = item.Pacote;
         DialogResult = DialogResult.OK;
         Close();
+    }
+}
+
+// ===================================================================== atualizacao (GitHub)
+// Pergunta ao GitHub qual e a ultima versao publicada. So vai o pedido da versao: User-Agent
+// generico, sem cookies, sem nenhum dado de quem usa.
+static class Atualizacao
+{
+    public const string VERSAO = "1.5.0";
+    public const string TITULO_AVISO = "PhoneDeck: versão nova";
+    public const string PAGINA = "https://github.com/Oitalao/PhoneDeck/releases/latest";
+    const string API = "https://api.github.com/repos/Oitalao/PhoneDeck/releases/latest";
+
+    static HttpClient Http(int segundos)
+    {
+        System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+        var c = new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = true }) { Timeout = TimeSpan.FromSeconds(segundos) };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("PhoneDeck-update-check");
+        return c;
+    }
+
+    // { versao, link do instalador (ou null) }; null se a consulta falhar
+    public static string[] Consultar()
+    {
+        try
+        {
+            using (var c = Http(20))
+            {
+                c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+                string j = c.GetStringAsync(API).Result;
+                var mt = Regex.Match(j, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"");
+                if (!mt.Success) return null;
+                string url = null;
+                foreach (Match m in Regex.Matches(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\""))
+                {
+                    string u = m.Groups[1].Value;
+                    if (Regex.IsMatch(u, @"/PhoneDeck-([0-9.]+-)?setup\.exe$", RegexOptions.IgnoreCase)) { url = u; break; }
+                }
+                return new[] { mt.Groups[1].Value, url };
+            }
+        }
+        catch { return null; }
+    }
+
+    public static bool MaisNova(string v)
+    {
+        Version a, b;
+        return Version.TryParse(v, out a) && Version.TryParse(VERSAO, out b) && a > b;
+    }
+
+    // baixa o instalador para a pasta temporaria; devolve o caminho ou null
+    public static string Baixar(string url, string versao)
+    {
+        try
+        {
+            string arq = Path.Combine(Path.GetTempPath(), "PhoneDeck-" + versao + "-setup.exe");
+            using (var c = Http(600))
+            {
+                byte[] b = c.GetByteArrayAsync(url).Result;
+                if (b.Length < 1024 * 1024) return null;
+                File.WriteAllBytes(arq, b);
+            }
+            return arq;
+        }
+        catch { return null; }
+    }
+
+    // instalador de uma atualizacao anterior que ficou na pasta temporaria
+    public static void ApagarInstaladoresVelhos()
+    {
+        try { foreach (var f in Directory.GetFiles(Path.GetTempPath(), "PhoneDeck-*-setup.exe")) { try { File.Delete(f); } catch { } } } catch { }
     }
 }
 

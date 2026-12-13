@@ -72,7 +72,7 @@ class Borda : Service() {
         nm.createNotificationChannel(NotificationChannel("borda", "Mouse do notebook", NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, "borda")
             .setSmallIcon(R.drawable.icone)
-            .setContentTitle("Italophone")
+            .setContentTitle("PhoneDeck")
             .setContentText("Mouse e teclado do notebook")
             .setOngoing(true)
             .build()
@@ -198,7 +198,7 @@ class Borda : Service() {
                     try {
                         val texto = String(Base64.decode(p[1], Base64.NO_WRAP), Charsets.UTF_8)
                         ultimoRecebidoDoNotebook = texto
-                        cm.setPrimaryClip(ClipData.newPlainText("Italophone", texto))
+                        cm.setPrimaryClip(ClipData.newPlainText("PhoneDeck", texto))
                     } catch (_: Exception) {}
                 }
             }
@@ -234,7 +234,7 @@ class Borda : Service() {
             x = 0; y = 0
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             if (Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
-            title = "Italophone borda"
+            title = "PhoneDeck borda"
         }
         val v = View(this)
         v.setOnHoverListener { _, e ->

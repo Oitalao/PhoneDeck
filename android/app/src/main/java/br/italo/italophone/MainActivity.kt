@@ -12,11 +12,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Permita o Italophone sobrepor outros apps", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Permita o PhoneDeck sobrepor outros apps", Toast.LENGTH_LONG).show()
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         } else {
             startForegroundService(Intent(this, Borda::class.java))
-            Toast.makeText(this, "Italophone ligado. Use o mouse do notebook.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "PhoneDeck ligado. Use o mouse do notebook.", Toast.LENGTH_SHORT).show()
         }
         finish()
     }

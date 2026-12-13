@@ -12,7 +12,7 @@ import android.widget.TextView
 class ClipboardIme : InputMethodService() {
     override fun onCreateInputView(): View {
         val tv = TextView(this)
-        tv.text = "Italophone ligado — desconecte o cabo para digitar no celular"
+        tv.text = "PhoneDeck ligado — desconecte o cabo para digitar no celular"
         tv.gravity = Gravity.CENTER
         tv.setPadding(24, 40, 24, 40)
         tv.setBackgroundColor(0xFF1B1B1B.toInt())

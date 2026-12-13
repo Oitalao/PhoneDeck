@@ -1,61 +1,73 @@
-# Italophone
+**English** | [Português (Brasil)](README.pt-BR.md)
 
-Use o mouse e o teclado do computador no seu celular Android, ouça o som do celular no computador e veja a tela dele numa janela. Tudo pelo cabo USB.
+# PhoneDeck
 
-Leve o mouse para fora da borda da tela, do lado em que o celular está, e a setinha aparece no celular. O teclado passa a digitar nele. Leve a setinha de volta e ela volta ao computador.
+*Formerly called Italophone.*
 
-## Baixar
+Use your computer's mouse and keyboard on your Android phone, hear the phone's sound on the computer and see its screen in a window. Everything goes through the USB cable.
 
-**[Baixar o instalador para Windows](https://github.com/Oitalao/Italophone/releases/latest/download/Italophone-1.0.0-instalador.exe)**
+Move the mouse past the edge of the screen, on the side where the phone is, and the pointer shows up on the phone. The keyboard types on the phone too. Move the pointer back and it returns to the computer.
 
-O app do celular é instalado sozinho pelo cabo. Se quiser instalar à mão, ele também está na [página de downloads](https://github.com/Oitalao/Italophone/releases/latest) (`Italophone.apk`).
+The program is in Portuguese (Brazil).
 
-## Do que precisa
+## Download
 
-- Computador com Windows 10 ou 11.
-- Celular com Android 11 ou mais novo.
-- Um cabo USB que passe dados (alguns cabos só carregam).
+**[Download the Windows installer](https://github.com/Oitalao/PhoneDeck/releases/latest/download/PhoneDeck-setup.exe)**
 
-## Primeira vez, passo a passo
+The phone app installs itself through the cable. If you want to install it by hand, download [PhoneDeck.apk](https://github.com/Oitalao/PhoneDeck/releases/latest/download/PhoneDeck.apk) (all files are on the [downloads page](https://github.com/Oitalao/PhoneDeck/releases/latest)).
 
-1. **Instale o Italophone no computador.** Abra o instalador e vá clicando em "Avançar". Não pede senha de administrador. Ele fica perto do relógio do Windows.
-2. **Ligue as "Opções do desenvolvedor" no celular.** Abra *Configurações > Sobre o telefone* e toque 7 vezes em *Número da versão* (em alguns celulares fica em *Informações do software*). Aparece a mensagem "Você é um desenvolvedor".
-3. **Ligue a "Depuração USB".** Abra *Configurações > Sistema > Opções do desenvolvedor* e ligue *Depuração USB*.
-   - Celular Xiaomi, Redmi ou Poco: ligue também *Depuração USB (configurações de segurança)*.
-4. **Ligue o cabo.** Na tela do celular aparece "Permitir depuração USB?". Marque *Sempre permitir neste computador* e toque em *Permitir*.
-5. Pronto. O ícone perto do relógio fica verde e a setinha já passa para o celular.
+PhoneDeck checks for new versions by itself. When there is one, a message appears next to the clock: click it and the update installs, keeping your settings.
 
-Se o celular pedir para escolher um modo do USB (transferir arquivos, fotos), não precisa escolher nada.
+## What you need
 
-## Como usar
+- A computer with Windows 10 or 11.
+- A phone with Android 11 or newer.
+- A USB cable that carries data (some cables only charge).
 
-- **Mouse e teclado:** por padrão o celular fica à direita da tela mais à direita. Para mudar, clique duas vezes no ícone perto do relógio (*Organizar telas*): arraste o celular para o lado certo e ajuste a velocidade da setinha.
-- **Som:** o som do celular toca no computador enquanto o cabo estiver ligado. Liga e desliga no menu do ícone.
-- **Tela do celular:** no menu do ícone, *Mostrar a tela do celular*. Clicar na barra de cima da janela abre as notificações. Fechar a janela não fecha o Italophone.
-- **Teclas de volume e música:** enquanto a setinha está no celular, elas vão para o celular.
-- **Mais de um celular no cabo:** escolha qual usar em *Celular*, no menu do ícone.
+## First time, step by step
 
-## Problemas comuns
+1. **Install PhoneDeck on the computer.** Open the installer and keep clicking "Next" ("Avançar"). It does not ask for an administrator password. PhoneDeck sits next to the Windows clock.
+2. **Turn on "Developer options" on the phone.** Open *Settings > About phone* and tap *Build number* 7 times (on some phones it is under *Software information*). A message says "You are now a developer".
+3. **Turn on "USB debugging".** Open *Settings > System > Developer options* and turn on *USB debugging*.
+   - Xiaomi, Redmi or Poco phones: also turn on *USB debugging (Security settings)*.
+4. **Plug in the cable.** The phone asks "Allow USB debugging?". Check *Always allow from this computer* and tap *Allow*.
+5. Done. The icon next to the clock turns green and the pointer can go to the phone.
 
-- **O ícone não fica verde.** Confira se a Depuração USB está ligada e se você tocou em *Permitir* no celular. Troque o cabo: muitos só carregam. Se o Windows não reconhecer o celular, instale o driver USB do fabricante (Samsung, Motorola, Xiaomi...).
-- **Algum app reclama da depuração USB** (gov.br, bancos). Desligue a *Depuração USB* enquanto usa esse app e ligue de novo depois. Sem ela o Italophone não funciona.
-- **Não sai som.** O som precisa de Android 11 ou mais novo, e alguns apps não deixam gravar o som deles.
+If the phone asks you to pick a USB mode (file transfer, photos), you don't need to pick anything.
 
-## Como funciona
+## How to use
 
-- No computador, o Italophone percebe o mouse empurrando a borda da tela e passa os movimentos pelo cabo.
-- No celular, um pequeno programa cria um mouse e um teclado "de verdade" (pelo `/dev/uhid` do Android, com a permissão da depuração USB), então a setinha é a do próprio Android.
-- O som e a tela vêm do [scrcpy](https://github.com/Genymobile/scrcpy), que vai junto no instalador.
+- **Mouse and keyboard:** by default the phone sits to the right of the rightmost screen. To change it, double-click the icon next to the clock (*Organizar telas*, "Arrange screens"): drag the phone to the right side and adjust the pointer speed.
+- **Sound:** the phone's sound plays on the computer while the cable is plugged in. Turn it on or off in the icon's menu.
+- **Phone screen:** in the icon's menu, *Mostrar a tela do celular* ("Show the phone screen"). Closing that window does not close PhoneDeck.
+- **Clipboard:** copy on either side and paste on the other.
+- **Keyboard shortcuts:** with the pointer on the phone, a key combination can open an app or do an action (back, home, screenshot, Wi-Fi...). Set them up in *Configurar atalhos...* ("Set up shortcuts").
+- **Volume and media keys:** while the pointer is on the phone, they go to the phone.
+- **More than one phone on the cable:** pick which one to use in *Celular* ("Phone"), in the icon's menu.
 
-## Para quem quer mexer no código
+## Common problems
 
-- `host/`: programa do Windows (C#, um arquivo só). Compila com `build.cmd`, usando o compilador do .NET Framework que já vem no Windows.
-- `servidor/`: programa que roda no celular pela depuração USB (Java). Compila com `build.ps1` (Android SDK e JDK 17).
-- `android/`: app do celular (Kotlin) que avisa quando a setinha chega na borda. Compila com `gradlew assembleRelease`.
-- `instalador/` e `publicar.ps1`: geram o instalador com o [Inno Setup](https://jrsoftware.org/isinfo.php).
+- **The icon does not turn green.** Check that USB debugging is on and that you tapped *Allow* on the phone. Try another cable: many only charge. If Windows does not recognize the phone, install the maker's USB driver (Samsung, Motorola, Xiaomi...).
+- **Some app complains about USB debugging** (banking or government apps). Turn *USB debugging* off while you use that app and back on afterwards. PhoneDeck does not work without it.
+- **No sound.** Sound needs Android 11 or newer, and some apps do not allow their sound to be captured.
 
-## Créditos
+## How it works
 
-Feito por Ítalo Sêne, com a ajuda do Claude (Anthropic), do Codex (OpenAI) e do Antigravity (Google).
+- On the computer, PhoneDeck notices the mouse pushing against the edge of the screen and sends the movements through the cable.
+- On the phone, a small program creates a "real" mouse and keyboard (through Android's `/dev/uhid`, with the USB debugging permission), so the pointer is Android's own.
+- Sound and screen come from [scrcpy](https://github.com/Genymobile/scrcpy), which is included in the installer.
 
-Licença MIT. O scrcpy que vai junto tem a licença dele (Apache 2.0).
+## For developers
+
+- `host/`: the Windows program (C#, a single file). Build with `build.cmd`, using the .NET Framework compiler that comes with Windows.
+- `servidor/`: the program that runs on the phone through USB debugging (Java). Build with `build.ps1` (Android SDK and JDK 17).
+- `android/`: the phone app (Kotlin) that reports when the pointer reaches the edge. Build with `gradlew assembleRelease`.
+- `instalador/` and `publicar.ps1`: build the installer with [Inno Setup](https://jrsoftware.org/isinfo.php).
+
+Internal names (`Italophone.exe`, the install folder, the Android package `br.italo.italophone`) keep the old name so new versions install over old ones and keep their settings.
+
+## Credits
+
+Made by Ítalo Sêne, with help from Claude (Anthropic), Codex (OpenAI) and Antigravity (Google).
+
+MIT License. The bundled scrcpy has its own license (Apache 2.0).

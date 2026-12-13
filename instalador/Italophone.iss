@@ -1,9 +1,12 @@
-﻿; Instalador do Italophone (Inno Setup 6). Gerado por publicar.ps1 a partir de dist\Italophone.
+﻿; Instalador do PhoneDeck (antes Italophone; Inno Setup 6). Gerado por publicar.ps1 a partir de dist\Italophone.
 ; Instala só para o usuário atual: não pede senha de administrador.
 
-#define Nome "Italophone"
+#define Nome "PhoneDeck"
+; nome antigo: pasta de instalacao, valor do Run e Italophone.exe ficam com ele, para a versao nova
+; instalar por cima da 1.4.0 (mesmo AppId) e manter config.txt e os atalhos de teclado
+#define Interno "Italophone"
 #ifndef Versao
-  #define Versao "1.1.0"
+  #define Versao "1.5.0"
 #endif
 #define Exe "Italophone.exe"
 
@@ -13,12 +16,12 @@ AppName={#Nome}
 AppVersion={#Versao}
 AppVerName={#Nome} {#Versao}
 AppPublisher=Ítalo Sêne
-AppPublisherURL=https://github.com/Oitalao/Italophone
-AppSupportURL=https://github.com/Oitalao/Italophone/issues
-AppUpdatesURL=https://github.com/Oitalao/Italophone/releases
+AppPublisherURL=https://github.com/Oitalao/PhoneDeck
+AppSupportURL=https://github.com/Oitalao/PhoneDeck/issues
+AppUpdatesURL=https://github.com/Oitalao/PhoneDeck/releases
 VersionInfoVersion={#Versao}
 VersionInfoDescription=Instalador do {#Nome}
-DefaultDirName={localappdata}\Programs\{#Nome}
+DefaultDirName={localappdata}\Programs\{#Interno}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
@@ -27,7 +30,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 OutputDir=..\dist
-OutputBaseFilename=Italophone-{#Versao}-instalador
+OutputBaseFilename={#Nome}-{#Versao}-setup
 SetupIconFile=..\host\italophone.ico
 UninstallDisplayIcon={app}\{#Exe}
 UninstallDisplayName={#Nome}
@@ -46,7 +49,7 @@ pt.WelcomeLabel2=Isto vai instalar o [name/ver] no seu computador.%n%nCom o celu
 pt.FinishedLabel=O [name] foi instalado e fica perto do relógio.%n%nNo celular, ligue a "Depuração USB" (veja o guia no site) e ligue o cabo. Na primeira vez, toque em "Permitir" na tela do celular.
 
 [Tasks]
-Name: "iniciar"; Description: "Abrir o Italophone quando o computador ligar (recomendado)"
+Name: "iniciar"; Description: "Abrir o PhoneDeck quando o computador ligar (recomendado)"
 Name: "atalho"; Description: "Criar um atalho na área de trabalho"; Flags: unchecked
 
 [Files]
@@ -58,10 +61,10 @@ Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Exe}"
 Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Exe}"; Tasks: atalho
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Italophone"; ValueData: """{app}\{#Exe}"""; Tasks: iniciar; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#Interno}"; ValueData: """{app}\{#Exe}"""; Tasks: iniciar; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\{#Exe}"; Description: "Abrir o Italophone agora"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#Exe}"; Description: "Abrir o PhoneDeck agora"; Flags: postinstall nowait skipifsilent
 Filename: "{app}\{#Exe}"; Flags: nowait skipifnotsilent
 
 [UninstallDelete]
@@ -71,8 +74,8 @@ Type: files; Name: "{app}\scrcpy-som.txt"
 Type: files; Name: "{app}\scrcpy-tela.txt"
 
 [Code]
-// Fecha o Italophone e o que ele abriu (som, tela e o adb da pasta dele) antes de trocar os arquivos.
-procedure FecharItalophone();
+// Fecha o PhoneDeck (Italophone.exe) e o que ele abriu (som, tela e o adb da pasta dele) antes de trocar os arquivos.
+procedure FecharPrograma();
 var
   R: Integer;
   Pasta: String;
@@ -88,18 +91,39 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  FecharItalophone();
+  FecharPrograma();
   Result := '';
+end;
+
+// Atalhos com o nome antigo (Italophone, ate a 1.4.0, ou criados a mao): o atalho novo PhoneDeck
+// ja foi criado; abrir com o Windows continua pelo valor "Italophone" do Run, que aponta para o exe
+procedure TirarAtalhosAntigos();
+begin
+  DeleteFile(ExpandConstant('{userprograms}\Italophone.lnk'));
+  DeleteFile(ExpandConstant('{userdesktop}\Italophone.lnk'));
+  // atalho na pasta Inicializacao (instalacao feita a mao): com o Run ligado ele abriria o programa
+  // duas vezes, entao sai; sem o Run, continua abrindo com o Windows, so que com o nome novo
+  if FileExists(ExpandConstant('{userstartup}\Italophone.lnk')) then
+  begin
+    if WizardIsTaskSelected('iniciar') then
+      DeleteFile(ExpandConstant('{userstartup}\Italophone.lnk'))
+    else
+      RenameFile(ExpandConstant('{userstartup}\Italophone.lnk'), ExpandConstant('{userstartup}\{#Nome}.lnk'));
+  end;
 end;
 
 // "Abrir quando o computador ligar" desmarcado numa atualizacao: tira o que a instalacao anterior pos
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if (CurStep = ssPostInstall) and not WizardIsTaskSelected('iniciar') then
-    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Italophone');
+  if CurStep = ssPostInstall then
+  begin
+    TirarAtalhosAntigos();
+    if not WizardIsTaskSelected('iniciar') then
+      RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#Interno}');
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usUninstall then FecharItalophone();
+  if CurUninstallStep = usUninstall then FecharPrograma();
 end;
