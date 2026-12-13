@@ -2,7 +2,7 @@
 //
 // - Mouse e teclado: o celular fica "encostado" em um lado de uma das telas (Organizar telas).
 //   Empurrando o mouse para fora dessa borda, ele some do Windows e aparece a setinha do proprio
-//   Android no celular (um mouse virtual criado pelo servidor italophone-servidor.jar via /dev/uhid).
+//   Android no celular (um mouse virtual criado pelo servidor phonedeck-servidor.jar via /dev/uhid).
 //   O teclado vai junto. Levando a setinha de volta a borda do celular, o mouse volta ao Windows.
 // - Som: o som do celular toca no notebook (scrcpy, so audio).
 // - Tela: opcional, mostra a tela do celular numa janela (scrcpy).
@@ -30,8 +30,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("PhoneDeck")]
 [assembly: System.Reflection.AssemblyProduct("PhoneDeck")]
-[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.2.0")]
 [assembly: System.Reflection.AssemblyCompany("Ítalo Sêne")]
 [assembly: System.Reflection.AssemblyCopyright("MIT")]
 
@@ -653,7 +653,7 @@ class App : ApplicationContext
 {
     const int PORTA_SERVIDOR = 27450, PORTA_APP = 27440;
     const string APP_CELULAR = "br.italo.italophone";
-    const int VERSAO_APP = 11;   // versionCode do Italophone.apk que vai junto
+    const int VERSAO_APP = 11;   // versionCode do PhoneDeck.apk que vai junto
     const string JAR_CELULAR = "/data/local/tmp/italophone-servidor.jar";
 
     public readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
@@ -715,7 +715,9 @@ class App : ApplicationContext
 
     public App()
     {
-        logArq = Path.Combine(Dir, "italophone.log");
+        logArq = Path.Combine(Dir, "phonedeck.log");
+        // ate a 1.5.1 o registro se chamava italophone.log: continua no nome novo
+        try { string velho = Path.Combine(Dir, "italophone.log"); if (File.Exists(velho) && !File.Exists(logArq)) File.Move(velho, logArq); } catch { }
         scrcpyExe = Path.Combine(Dir, @"scrcpy\scrcpy.exe");
         Cfg = new Config(Path.Combine(Dir, "config.txt"));
         NomesApp.Inicializar(Path.Combine(Dir, "nomes_apps.txt"));
@@ -1239,7 +1241,7 @@ class App : ApplicationContext
         {
             if (!jarEnviado)
             {
-                string jar = Path.Combine(Dir, "italophone-servidor.jar");
+                string jar = Path.Combine(Dir, "phonedeck-servidor.jar");
                 string r = Adb("-s " + Cfg.Celular + " push \"" + jar + "\" " + JAR_CELULAR, 15000);
                 if (!r.Contains("pushed")) { Log("falha ao enviar o servidor: " + r); return; }
                 jarEnviado = true;
@@ -1308,8 +1310,8 @@ class App : ApplicationContext
         {
             if (VersaoAppNoCelular() < VERSAO_APP)
             {
-                string apk = Path.Combine(Dir, "Italophone.apk");
-                if (!File.Exists(apk)) { Log("Italophone.apk nao encontrado"); return; }
+                string apk = Path.Combine(Dir, "PhoneDeck.apk");
+                if (!File.Exists(apk)) { Log("PhoneDeck.apk nao encontrado"); return; }
                 string r = Adb("-s " + Cfg.Celular + " install -r \"" + apk + "\"", 60000);
                 Log("instalando o app no celular: " + r);
                 if (!r.Contains("Success") && VersaoAppNoCelular() < VERSAO_APP)
@@ -2453,7 +2455,7 @@ class EscolherDaLista : DialogDpi
 // generico, sem cookies, sem nenhum dado de quem usa.
 static class Atualizacao
 {
-    public const string VERSAO = "1.5.1";
+    public const string VERSAO = "1.5.2";
     public const string TITULO_AVISO = "PhoneDeck: versão nova";
     public const string PAGINA = "https://github.com/Oitalao/PhoneDeck/releases/latest";
     const string API = "https://api.github.com/repos/Oitalao/PhoneDeck/releases/latest";

@@ -1,4 +1,4 @@
-﻿# Gera italophone-servidor.jar na pasta do programa; ou em outra: build.ps1 <pasta>
+﻿# Gera phonedeck-servidor.jar na pasta do programa; ou em outra: build.ps1 <pasta>
 param([string]$Saida = '')
 $ErrorActionPreference='Stop'
 # Android SDK e JDK 17 pelas variaveis ANDROID_HOME e JAVA_HOME, ou por um local.ps1 ao lado
@@ -12,5 +12,5 @@ Set-Location $PSScriptRoot
 Remove-Item -Recurse -Force classes,saida.zip -ErrorAction SilentlyContinue; New-Item -ItemType Directory classes | Out-Null
 & "$jdk\javac.exe" -source 11 -target 11 -nowarn -cp "$sdk\platforms\android-36\android.jar" -d classes (Get-ChildItem src -Recurse -Filter *.java).FullName
 & "$sdk\build-tools\36.0.0\d8.bat" --min-api 26 --output saida.zip (Get-ChildItem classes -Recurse -Filter *.class).FullName
-$destino = if ($Saida) { Join-Path $Saida 'italophone-servidor.jar' } else { '..\..\italophone-servidor.jar' }
+$destino = if ($Saida) { Join-Path $Saida 'phonedeck-servidor.jar' } else { '..\..\phonedeck-servidor.jar' }
 Move-Item -Force saida.zip $destino; Remove-Item -Recurse -Force classes

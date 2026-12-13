@@ -1,4 +1,4 @@
-﻿; Instalador do PhoneDeck (antes Italophone; Inno Setup 6). Gerado por publicar.ps1 a partir de dist\Italophone.
+﻿; Instalador do PhoneDeck (antes Italophone; Inno Setup 6). Gerado por publicar.ps1 a partir de dist\PhoneDeck.
 ; Instala só para o usuário atual: não pede senha de administrador.
 
 #define Nome "PhoneDeck"
@@ -6,7 +6,7 @@
 ; atalhos de teclado; o que tinha o nome antigo (Italophone.exe, valor do Run, atalhos) sai
 #define Antigo "Italophone"
 #ifndef Versao
-  #define Versao "1.5.1"
+  #define Versao "1.5.2"
 #endif
 #define Exe "PhoneDeck.exe"
 
@@ -31,7 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 OutputDir=..\dist
 OutputBaseFilename={#Nome}-{#Versao}-setup
-SetupIconFile=..\host\italophone.ico
+SetupIconFile=..\host\phonedeck.ico
 UninstallDisplayIcon={app}\{#Exe}
 UninstallDisplayName={#Nome}
 WizardStyle=modern
@@ -53,12 +53,14 @@ Name: "iniciar"; Description: "Abrir o PhoneDeck quando o computador ligar (reco
 Name: "atalho"; Description: "Criar um atalho na área de trabalho"; Flags: unchecked
 
 [Files]
-; config.txt e o registro (italophone.log) ficam: atualizar não apaga a arrumação das telas.
-Source: "..\dist\Italophone\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; config.txt e o registro (phonedeck.log) ficam: atualizar não apaga a arrumação das telas.
+Source: "..\dist\PhoneDeck\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
-; o programa se chamava Italophone.exe ate a 1.5.0
+; arquivos com o nome antigo (ate a 1.5.1)
 Type: files; Name: "{app}\{#Antigo}.exe"
+Type: files; Name: "{app}\{#Antigo}.apk"
+Type: files; Name: "{app}\italophone-servidor.jar"
 
 [Icons]
 Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Exe}"
@@ -71,6 +73,7 @@ Filename: "{app}\{#Exe}"; Flags: nowait skipifnotsilent
 
 [UninstallDelete]
 Type: files; Name: "{app}\config.txt"
+Type: files; Name: "{app}\phonedeck.log"
 Type: files; Name: "{app}\italophone.log"
 Type: files; Name: "{app}\scrcpy-som.txt"
 Type: files; Name: "{app}\scrcpy-tela.txt"
