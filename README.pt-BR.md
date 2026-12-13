@@ -62,7 +62,7 @@ Se o celular pedir para escolher um modo do USB (transferir arquivos, fotos), n�
 - `android/`: app do celular (Kotlin) que avisa quando a setinha chega na borda. Compila com `gradlew assembleRelease`.
 - `instalador/` e `publicar.ps1`: geram o instalador com o [Inno Setup](https://jrsoftware.org/isinfo.php).
 
-Os nomes internos (`Italophone.exe`, a pasta de instalação, o pacote Android `br.italo.italophone`) continuam com o nome antigo, para a versão nova instalar por cima da antiga e manter as configurações.
+Alguns nomes internos (o pacote Android `br.italo.italophone`, o arquivo de configuração) continuam com o nome antigo, para a versão nova instalar por cima da antiga e manter as configurações.
 
 ## Créditos
 

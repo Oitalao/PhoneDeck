@@ -64,7 +64,7 @@ If the phone asks you to pick a USB mode (file transfer, photos), you don't need
 - `android/`: the phone app (Kotlin) that reports when the pointer reaches the edge. Build with `gradlew assembleRelease`.
 - `instalador/` and `publicar.ps1`: build the installer with [Inno Setup](https://jrsoftware.org/isinfo.php).
 
-Internal names (`Italophone.exe`, the install folder, the Android package `br.italo.italophone`) keep the old name so new versions install over old ones and keep their settings.
+Some internal names (the Android package `br.italo.italophone`, the settings file) keep the old name so new versions install over old ones and keep their settings.
 
 ## Credits
 

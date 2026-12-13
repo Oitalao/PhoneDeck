@@ -2,13 +2,13 @@
 ; Instala só para o usuário atual: não pede senha de administrador.
 
 #define Nome "PhoneDeck"
-; nome antigo: pasta de instalacao, valor do Run e Italophone.exe ficam com ele, para a versao nova
-; instalar por cima da 1.4.0 (mesmo AppId) e manter config.txt e os atalhos de teclado
-#define Interno "Italophone"
+; nome antigo (ate a 1.5.0): o mesmo AppId instala por cima e mantem a pasta, o config.txt e os
+; atalhos de teclado; o que tinha o nome antigo (Italophone.exe, valor do Run, atalhos) sai
+#define Antigo "Italophone"
 #ifndef Versao
-  #define Versao "1.5.0"
+  #define Versao "1.5.1"
 #endif
-#define Exe "Italophone.exe"
+#define Exe "PhoneDeck.exe"
 
 [Setup]
 AppId={{8C1F4E2A-6B3D-4F7A-9E25-1D0B7A3C5E91}
@@ -21,7 +21,7 @@ AppSupportURL=https://github.com/Oitalao/PhoneDeck/issues
 AppUpdatesURL=https://github.com/Oitalao/PhoneDeck/releases
 VersionInfoVersion={#Versao}
 VersionInfoDescription=Instalador do {#Nome}
-DefaultDirName={localappdata}\Programs\{#Interno}
+DefaultDirName={localappdata}\Programs\{#Nome}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
@@ -56,12 +56,14 @@ Name: "atalho"; Description: "Criar um atalho na área de trabalho"; Flags: unch
 ; config.txt e o registro (italophone.log) ficam: atualizar não apaga a arrumação das telas.
 Source: "..\dist\Italophone\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; o programa se chamava Italophone.exe ate a 1.5.0
+Type: files; Name: "{app}\{#Antigo}.exe"
+
 [Icons]
 Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Exe}"
 Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Exe}"; Tasks: atalho
-
-[Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#Interno}"; ValueData: """{app}\{#Exe}"""; Tasks: iniciar; Flags: uninsdeletevalue
+Name: "{userstartup}\{#Nome}"; Filename: "{app}\{#Exe}"; Tasks: iniciar
 
 [Run]
 Filename: "{app}\{#Exe}"; Description: "Abrir o PhoneDeck agora"; Flags: postinstall nowait skipifsilent
@@ -72,9 +74,11 @@ Type: files; Name: "{app}\config.txt"
 Type: files; Name: "{app}\italophone.log"
 Type: files; Name: "{app}\scrcpy-som.txt"
 Type: files; Name: "{app}\scrcpy-tela.txt"
+Type: files; Name: "{app}\atualizacao.txt"
+Type: files; Name: "{app}\nomes_apps.txt"
 
 [Code]
-// Fecha o PhoneDeck (Italophone.exe) e o que ele abriu (som, tela e o adb da pasta dele) antes de trocar os arquivos.
+// Fecha o PhoneDeck (PhoneDeck.exe, ou Italophone.exe ate a 1.5.0) e o que ele abriu (som, tela e o adb da pasta dele) antes de trocar os arquivos.
 procedure FecharPrograma();
 var
   R: Integer;
@@ -83,7 +87,7 @@ begin
   Pasta := ExpandConstant('{app}');
   // apostrofo no caminho (ex.: usuario D'Avila) quebraria o texto do PowerShell
   StringChangeEx(Pasta, '''', '''''', True);
-  Exec('taskkill.exe', '/IM Italophone.exe /F', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Exec('taskkill.exe', '/IM PhoneDeck.exe /IM Italophone.exe /F', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process scrcpy,adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith(''' + Pasta + '\'', ''OrdinalIgnoreCase'') } | Stop-Process -Force"',
        '', SW_HIDE, ewWaitUntilTerminated, R);
   Sleep(800);
@@ -95,31 +99,25 @@ begin
   Result := '';
 end;
 
-// Atalhos com o nome antigo (Italophone, ate a 1.4.0, ou criados a mao): o atalho novo PhoneDeck
-// ja foi criado; abrir com o Windows continua pelo valor "Italophone" do Run, que aponta para o exe
-procedure TirarAtalhosAntigos();
+// O que tinha o nome antigo (Italophone, ate a 1.5.0, ou atalhos criados a mao): os atalhos novos
+// PhoneDeck ja foram criados. Abrir com o Windows agora e pelo atalho da pasta Inicializacao, nao
+// mais pelo valor "Italophone" do Run.
+procedure TirarNomeAntigo();
 begin
-  DeleteFile(ExpandConstant('{userprograms}\Italophone.lnk'));
-  DeleteFile(ExpandConstant('{userdesktop}\Italophone.lnk'));
-  // atalho na pasta Inicializacao (instalacao feita a mao): com o Run ligado ele abriria o programa
-  // duas vezes, entao sai; sem o Run, continua abrindo com o Windows, so que com o nome novo
-  if FileExists(ExpandConstant('{userstartup}\Italophone.lnk')) then
-  begin
-    if WizardIsTaskSelected('iniciar') then
-      DeleteFile(ExpandConstant('{userstartup}\Italophone.lnk'))
-    else
-      RenameFile(ExpandConstant('{userstartup}\Italophone.lnk'), ExpandConstant('{userstartup}\{#Nome}.lnk'));
-  end;
+  DeleteFile(ExpandConstant('{userprograms}\{#Antigo}.lnk'));
+  DeleteFile(ExpandConstant('{userdesktop}\{#Antigo}.lnk'));
+  DeleteFile(ExpandConstant('{userstartup}\{#Antigo}.lnk'));
+  RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#Antigo}');
 end;
 
-// "Abrir quando o computador ligar" desmarcado numa atualizacao: tira o que a instalacao anterior pos
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
-    TirarAtalhosAntigos();
+    TirarNomeAntigo();
+    // "Abrir quando o computador ligar" desmarcado numa atualizacao: tira o atalho que ficou
     if not WizardIsTaskSelected('iniciar') then
-      RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#Interno}');
+      DeleteFile(ExpandConstant('{userstartup}\{#Nome}.lnk'));
   end;
 end;
 

@@ -30,8 +30,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("PhoneDeck")]
 [assembly: System.Reflection.AssemblyProduct("PhoneDeck")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
 [assembly: System.Reflection.AssemblyCompany("Ítalo Sêne")]
 [assembly: System.Reflection.AssemblyCopyright("MIT")]
 
@@ -2453,7 +2453,7 @@ class EscolherDaLista : DialogDpi
 // generico, sem cookies, sem nenhum dado de quem usa.
 static class Atualizacao
 {
-    public const string VERSAO = "1.5.0";
+    public const string VERSAO = "1.5.1";
     public const string TITULO_AVISO = "PhoneDeck: versão nova";
     public const string PAGINA = "https://github.com/Oitalao/PhoneDeck/releases/latest";
     const string API = "https://api.github.com/repos/Oitalao/PhoneDeck/releases/latest";

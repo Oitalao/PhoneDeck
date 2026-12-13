@@ -169,8 +169,8 @@ public final class Servidor {
 
     private static Uhid criarMouse() throws ErrnoException, IOException {
         long t0 = SystemClock.uptimeMillis();
-        Uhid m = new Uhid("Italophone mouse", 0x7001, DESC_MOUSE);
-        esperarAparelho("Italophone mouse");
+        Uhid m = new Uhid("PhoneDeck mouse", 0x7001, DESC_MOUSE);
+        esperarAparelho("PhoneDeck mouse");
         if (DEPURAR) log("mouse pronto em " + (SystemClock.uptimeMillis() - t0) + " ms");
         return m;
     }
@@ -304,8 +304,8 @@ public final class Servidor {
     private static void atender(LocalSocket s) {
         Uhid mouse = null, teclado = null, midia = null;
         try {
-            teclado = new Uhid("Italophone teclado", 0x7002, DESC_TECLADO);
-            midia = new Uhid("Italophone midia", 0x7003, DESC_MIDIA);
+            teclado = new Uhid("PhoneDeck teclado", 0x7002, DESC_TECLADO);
+            midia = new Uhid("PhoneDeck midia", 0x7003, DESC_MIDIA);
             prepararCalibracao();
             // mouse ja pronto (invisivel ate o primeiro movimento): a entrada nao espera criar
             mouse = criarMouse();
